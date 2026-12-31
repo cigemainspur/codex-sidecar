@@ -33,15 +33,15 @@ struct TypeEditor:View {
  let done:(TeamType?)->Void
  var body:some View{
   VStack(alignment:.leading,spacing:14){
-   Text(draft.id.isEmpty ? "新建任务类型":"编辑任务类型 · 保存为新版本").font(.title2.bold())
-   TextField("任务类型名称，例如小红书运营",text:$draft.name).textFieldStyle(.roundedBorder)
-   TextField("所有角色共用的协作规范",text:$draft.guide,axis:.vertical).lineLimit(2...4).textFieldStyle(.roundedBorder)
+   Text(draft.id.isEmpty ? L("新建任务类型"):L("编辑任务类型 · 保存为新版本")).font(.title2.bold())
+   TextField(L("任务类型名称，例如小红书运营"),text:$draft.name).textFieldStyle(.roundedBorder)
+   TextField(L("所有角色共用的协作规范"),text:$draft.guide,axis:.vertical).lineLimit(2...4).textFieldStyle(.roundedBorder)
    HStack(spacing:14){
     VStack{
      List(selection:Binding<Int?>(get:{selected},set:{if let i=$0,draft.roles.indices.contains(i){selected=i}})){
       ForEach(Array(draft.roles.enumerated()),id:\.element.id){i,r in
        HStack{Image(systemName:"line.3.horizontal").foregroundStyle(.secondary)
-        Text(r.icon);Text(r.name.isEmpty ? "新角色":r.name).lineLimit(1)
+        Text(r.icon);Text(r.name.isEmpty ? L("新角色"):r.name).lineLimit(1)
        }.tag(i)
       }.onMove{source,dest in
        let id=draft.roles[selected].id;draft.roles.move(fromOffsets:source,toOffset:dest)
@@ -49,38 +49,38 @@ struct TypeEditor:View {
       }
      }
      HStack{
-      Button("添加"){draft.roles.append(Job());selected=draft.roles.count-1}
-      Button("复制"){var r=draft.roles[selected].copy();r.name+=" 副本";draft.roles.append(r);selected=draft.roles.count-1}
-      Button("删除"){let i=selected;selected=max(0,i-1);draft.roles.remove(at:i)}.disabled(draft.roles.count==1)
+      Button(L("添加")){draft.roles.append(Job());selected=draft.roles.count-1}
+      Button(L("复制")){var r=draft.roles[selected].copy();r.name+=L(" 副本");draft.roles.append(r);selected=draft.roles.count-1}
+      Button(L("删除")){let i=selected;selected=max(0,i-1);draft.roles.remove(at:i)}.disabled(draft.roles.count==1)
      }
-    }.frame(width:202)
+    }.frame(width:222)
     Divider()
     ScrollView{
      VStack(alignment:.leading,spacing:11){
       HStack{
-       TextField("图标",text:$draft.roles[selected].icon).frame(width:48)
-       TextField("角色名称",text:$draft.roles[selected].name)
+       TextField(L("图标"),text:$draft.roles[selected].icon).frame(width:48)
+       TextField(L("角色名称"),text:$draft.roles[selected].name)
       }
       HStack{ForEach(swatches.keys.sorted(),id:\.self){key in
        Button{draft.roles[selected].color=key}label:{
         Circle().fill(swatches[key]!).frame(width:21,height:21).overlay{if draft.roles[selected].color==key{Image(systemName:"checkmark").foregroundStyle(.white)}}
        }.buttonStyle(.plain)
       }}
-      field("职责",\.desc)
-      field("角色提示词（必填）",\.prompt,5)
-      field("行为约束",\.limits)
-      field("工具与权限约定（仅提示，不授予系统权限）",\.tools)
-      field("经验沉淀规则",\.experience)
+      field(L("职责"),\.desc)
+      field(L("角色提示词（必填）"),\.prompt,5)
+      field(L("行为约束"),\.limits)
+      field(L("工具与权限约定（仅提示，不授予系统权限）"),\.tools)
+      field(L("经验沉淀规则"),\.experience)
      }.padding(4).textFieldStyle(.roundedBorder)
     }.id(draft.roles[selected].id)
    }
    HStack{
     if Set(draft.roles.map{$0.name}).count != draft.roles.count{
-     Text("角色名称不能重复").foregroundStyle(.orange)
-    }else{Text("每个角色都需要名称和提示词。").foregroundStyle(.secondary)}
+     Text(L("角色名称不能重复")).foregroundStyle(.orange)
+    }else{Text(L("每个角色都需要名称和提示词。")).foregroundStyle(.secondary)}
     Spacer()
-    Button("取消"){done(nil)}.keyboardShortcut(.cancelAction)
-    Button("保存模板"){done(draft)}.keyboardShortcut(.defaultAction)
+    Button(L("取消")){done(nil)}.keyboardShortcut(.cancelAction)
+    Button(L("保存模板")){done(draft)}.keyboardShortcut(.defaultAction)
      .disabled(draft.name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || draft.roles.contains{$0.name.isEmpty || $0.prompt.isEmpty} || Set(draft.roles.map{$0.name}).count != draft.roles.count)
    }
   }.padding(20).frame(width:724,height:620)
@@ -103,18 +103,18 @@ struct TypeEditor:View {
  func applyType(_ t:TeamType){
   guard let p=project,t.ref != p.taskType else{return}
   let count=p.bindings.filter{b in b.owner=="native" && (p.taskType.id != t.id || !t.roles.contains{$0.id==b.role})}.count
-  guard ask("为「"+projectName+"」应用「"+t.name+"」？","角色："+t.roles.map{$0.name}.joined(separator:"、")+"\n"+String(count)+" 条会话将回到未分配，原对话保留。新规则从下次发送开始使用。") else{return}
+  guard ask(applyTitle(projectName,t.displayName),L("角色：")+t.roles.map{t.id=="builtin" ? L($0.name):$0.name}.joined(separator:L("、"))+"\n"+String(count)+L(" 条会话将回到未分配，原对话保留。新规则从下次发送开始使用。")) else{return}
   work{[self] in
    _=try await request("applyType",["id":t.id,"version":t.version,"confirm":true] as [String:Any])
    undo=nil;zones.removeAll()
   }
  }
  var detached:[Project]{(data?.projects ?? []).filter{p in !desktop.contains{$0.path==p.dir}}}
- var projectName:String{desktop.first{$0.path==project?.dir}?.name ?? project?.name ?? "选择项目"}
+ var projectName:String{desktop.first{$0.path==project?.dir}?.name ?? project?.name ?? L("选择项目")}
  func editor(_ type:TeamType){
   let window=NSWindow(contentRect:NSRect(x:0,y:0,width:724,height:620),styleMask:[.titled],backing:.buffered,defer:false)
   var result:TeamType?
-  window.title="Codex Sidecar · 任务类型"
+  window.title=L("Codex Sidecar · 任务类型")
   window.level = .modalPanel
   window.contentView=NSHostingView(rootView:TypeEditor(draft:type){value in result=value;NSApp.stopModal()})
   window.center();NSApp.activate(ignoringOtherApps:true);NSApp.runModal(for:window);window.orderOut(nil)
@@ -131,19 +131,19 @@ struct TypeEditor:View {
   let picker=NSOpenPanel();picker.allowedContentTypes=[.json];picker.level = .modalPanel
   guard picker.runModal() == .OK,let url=picker.url else{return}
   do{
-   guard let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize,size<500000 else{throw Failure(message:"模板文件过大")}
+   guard let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize,size<500000 else{throw Failure(message:L("模板文件过大"))}
    var t=try JSONDecoder().decode(TeamType.self,from:Data(contentsOf:url)).copy()
-   guard t.format==1,(1...40).contains(t.roles.count) else{throw Failure(message:"模板版本或角色数量不支持")}
-   if types.contains(where:{$0.name==t.name}){t.name+=" 副本"}
+   guard t.format==1,(1...40).contains(t.roles.count) else{throw Failure(message:L("模板版本或角色数量不支持"))}
+   if types.contains(where:{$0.name==t.name}){t.name+=L(" 副本")}
    editor(t)
-  }catch{self.error="无法导入模板 · "+error.localizedDescription}
+  }catch{self.error=L("无法导入模板 · ")+error.localizedDescription}
  }
  func exportType(_ t:TeamType){
   do{
    let bytes=try t.portable()
-   guard ask("导出「"+t.name+"」？","只分享模板和角色提示词，不含项目补充、绑定和聊天记录。分享前请检查自填文字中的隐私信息。") else{return}
+   guard ask(L("导出「")+t.displayName+L("」？"),L("只分享模板和角色提示词，不含项目补充、绑定和聊天记录。分享前请检查自填文字中的隐私信息。")) else{return}
    let picker=NSSavePanel();picker.allowedContentTypes=[.json];picker.level = .modalPanel
-   picker.nameFieldStringValue=t.name+"-v"+String(t.version)+".json"
+   picker.nameFieldStringValue=t.displayName+"-v"+String(t.version)+".json"
    if picker.runModal() == .OK,let url=picker.url{try bytes.write(to:url,options:.atomic)}
   }catch{self.error=error.localizedDescription}
  }
@@ -162,14 +162,14 @@ struct Sidebar:View {
  }
  var body:some View{
   VStack(alignment:.leading){
-   Text("Codex 项目").font(.headline).padding(6)
-   if m.syncError{Text("未能读取 Codex 项目，请刷新").font(.caption).foregroundStyle(.orange)}
+   Text(L("Codex 项目")).font(.headline).padding(6)
+   if m.syncError{Text(L("未能读取 Codex 项目，请刷新")).font(.caption).foregroundStyle(.orange)}
    ScrollView{
     VStack(alignment:.leading,spacing:3){
      ForEach(m.desktop){d in row(d.name,d.path){m.choose(d)}}
     }
    }
-   Button{m.openProject()}label:{Label("添加到 Codex",systemImage:"plus")}.padding(6)
+   Button{m.openProject()}label:{Label(L("添加到 Codex"),systemImage:"plus")}.padding(6)
   }.frame(width:155).disabled(m.busy)
  }
 }
@@ -178,24 +178,24 @@ struct TypeMenu:View{
  var body:some View{
   Menu{
    ForEach(m.latest){t in
-    Button((t.ref==m.active?.ref ? "✓ ":"")+t.name){m.applyType(t)}.disabled(m.project==nil)
+    Button((t.ref==m.active?.ref ? "✓ ":"")+t.displayName){m.applyType(t)}.disabled(m.project==nil)
    }
    Divider()
-   Button("新建任务类型…"){m.editor(TeamType())}
-   Button("导入模板…"){m.importType()}
+   Button(L("新建任务类型…")){m.editor(TeamType())}
+   Button(L("导入模板…")){m.importType()}
    ForEach(m.latest){t in
-    Menu("管理 · "+t.name){
-     if t.id != "builtin"{Button("编辑角色与规则…"){m.editor(t)}}
-     Button("复制并自定义…"){var c=t.copy();c.name+=" 副本";m.editor(c)}
-     Button("导出模板…"){m.exportType(t)}
+    Menu(L("管理 · ")+t.displayName){
+     if t.id != "builtin"{Button(L("编辑角色与规则…")){m.editor(t)}}
+     Button(L("复制并自定义…")){var c=t.copy();c.name=t.displayName+L(" 副本");m.editor(c)}
+     Button(L("导出模板…")){m.exportType(t)}
      ForEach(m.types.filter{$0.id==t.id}.reversed(),id:\.version){version in
-      Menu(version.name+" v"+String(version.version)){
-       Button("应用此版本"){m.applyType(version)}.disabled(m.project==nil)
-       Button("导出此版本…"){m.exportType(version)}
+      Menu(version.displayName+" v"+String(version.version)){
+       Button(L("应用此版本")){m.applyType(version)}.disabled(m.project==nil)
+       Button(L("导出此版本…")){m.exportType(version)}
       }
      }
     }
    }
-  }label:{Text(m.active?.name ?? "任务类型").lineLimit(1)}.fixedSize(horizontal:false,vertical:true).disabled(m.busy).help("选择任务类型、管理角色或分享模板")
+  }label:{Text(m.active?.displayName ?? L("任务类型")).lineLimit(1)}.fixedSize(horizontal:false,vertical:true).disabled(m.busy).help(L("选择任务类型、管理角色或分享模板"))
  }
 }

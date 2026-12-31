@@ -140,6 +140,10 @@ const server=http.createServer(async(req,res)=>{
  try{
  if(req.headers.host!==host)throw Error('Host')
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','DENY')
+ if(req.method==='GET'&&req.url==='/locales/en.json'){
+  res.setHeader('Content-Type','application/json; charset=utf-8')
+  return res.end(fs.readFileSync(path.join(root,'locales','en.json')))
+ }
  if(req.method==='GET'&&req.url==='/client.js'){res.setHeader('Content-Type','text/javascript;charset=utf-8');return res.end(fs.readFileSync(path.join(root,'client.js')))}
  if(req.method==='GET'&&req.url==='/'){res.setHeader('Content-Type','text/html;charset=utf-8');return res.end(fs.readFileSync(path.join(root,'index.html')))}
  if(req.url==='/events'&&req.method==='GET'&&(req.headers.origin==='http://'+host||req.headers['sec-fetch-site']==='same-origin')){

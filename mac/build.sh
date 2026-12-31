@@ -15,5 +15,7 @@ cat > "$bundle/Info.plist" <<'PLIST'
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-swiftc mac/Types.swift -parse-as-library -module-cache-path .teamdesk-build/modules mac/CodexSidecar.swift -o "$bundle/MacOS/Codex Sidecar"
+swiftc mac/Language.swift mac/Types.swift -parse-as-library -module-cache-path .teamdesk-build/modules mac/CodexSidecar.swift -o "$bundle/MacOS/Codex Sidecar"
+mkdir -p "$bundle/Resources"
+cp locales/en.json "$bundle/Resources/en.json"
 codesign --force --sign - "$PWD/Codex Sidecar.app"

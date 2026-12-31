@@ -4,6 +4,9 @@
   app.setActivationPolicy(.accessory)
   let delegate=App()
   let m=delegate.m
+  let original=UserDefaults.standard.string(forKey:Language.key)
+  defer{UserDefaults.standard.set(original,forKey:Language.key)}
+  m.setLanguage(.zh)
   let dir="/tmp/测试 & 项目 #1"
   let url=Desk.newChatURL(dir)!
   precondition(url.host=="new" && URLComponents(url:url,resolvingAgainstBaseURL:false)?.queryItems==[URLQueryItem(name:"path",value:dir)])
@@ -52,6 +55,15 @@
   let button=delegate.item.button!
   precondition(button.title=="Sidecar" && delegate.statusMenu.items.last?.title=="退出 Codex Sidecar")
   precondition(delegate.statusMenu.items.last?.action == #selector(App.quit))
+  precondition(!Language.system.english("zh-Hans") && Language.system.english("en-US"))
+  m.setLanguage(.en)
+  precondition(Desk().language == .en && L("未分配")=="Unassigned")
+  precondition(h.refresh.toolTip=="Refresh sessions" && h.fold.toolTip=="Collapse")
+  precondition(delegate.statusMenu.items.last?.title=="Quit Codex Sidecar")
+  precondition(m.types[0].displayName=="Development" && TeamType(name:"开发").displayName=="开发")
+  m.setLanguage(.zh)
+  precondition(h.refresh.toolTip=="刷新会话" && delegate.statusMenu.items.last?.title=="退出 Codex Sidecar")
+  print("PASS system language, persistence, live English/Chinese controls and custom names")
   precondition(!delegate.applicationShouldTerminateAfterLastWindowClosed(app))
   p.orderFrontRegardless()
   h.hide.performClick(nil)
