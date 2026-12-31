@@ -1,0 +1,5 @@
+{
+  "name": "teamdesk-role",
+  "version": "0.1.0",
+  "description": "仅为已确认的本机目录和会话读取 Codex Sidecar 角色快照。"
+}

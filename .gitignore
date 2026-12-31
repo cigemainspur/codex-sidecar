@@ -1,0 +1,15 @@
+projects.json*
+actions.json
+*.log
+.DS_Store
+
+.rollback/
+.teamdesk*/
+Codex Sidecar.app/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.sqlite*
+plugins/*/location.json
