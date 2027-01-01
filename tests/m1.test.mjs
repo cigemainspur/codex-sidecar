@@ -57,8 +57,8 @@ test('A2 模拟宿主和 HTTP 模型端点，真实 Hook 子进程，无额外�
   input.push({role:'user',content:event.prompt})
   await (await fetch('http://127.0.0.1:'+model.address().port+'/v1/responses',{method:'POST',body:JSON.stringify({input})})).text()
  }
- await api('prompt','QA_493')
- await api('prompt','DEV_854',1)
+ await api('panelPrompt',{roleId:'qa',text:'QA_493'})
+ await api('panelPrompt',{roleId:'dev',text:'DEV_854'})
  await submit()
  await assign('qa')
  assert.deepEqual(hook(),{})
@@ -112,7 +112,7 @@ test('A7 异常跳过、撤销、权限、回执、100 次热解析',async t=>{
  assert.equal(fs.existsSync(file),false)
  assert((await api('effectivePolicy',{id:A,roleId:'qa'})).result.text)
 })
-test('真实服务关闭撤销，重启恢复，单写者及 Web/原生互斥',async t=>{
+test('真实服务关闭撤销，重启恢复，单写者及旧接口禁用',async t=>{
  const {api,assign,toggle,hook,file,dataDir,close}=await setup(t)
  await assign('qa')
  await toggle('project',true)
@@ -125,10 +125,9 @@ test('真实服务关闭撤销，重启恢复，单写者及 Web/原生互斥',a
  assert.deepEqual(hook(),{})
  const restarted=await fixture(t,dataDir)
  assert(hook().hookSpecificOutput)
- await restarted.api('state')
+ await restarted.api('panel')
  await restarted.api('unassign',{id:A,confirm:true})
- await restarted.api('bind',A)
- await assert.rejects(restarted.api('assign',{id:A,confirm:true,roleId:'qa',cwd:(await restarted.api('state')).projects[0].dir}))
+ await assert.rejects(restarted.api('bind',A),/400/)
  assert.deepEqual(hook(),{})
 })
 test('20 次模拟交替改派，逐轮读取当前版本，其他会话不注入',async t=>{

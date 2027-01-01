@@ -177,7 +177,6 @@ struct Failure:LocalizedError {let message:String;var errorDescription:String?{m
  }
  func binding(_ id:String)->BindingRow?{project?.bindings.first{$0.id==id}}
  func assign(_ row:Row,_ role:String?,back:Bool=false){
-  if binding(row.id)?.owner=="web"{error=L("Web 执行端仍持有此绑定，请先交接。");return}
   let old=binding(row.id)?.role
   if old==role && binding(row.id)?.enabled != false{return}
   let title=project?.roles.first{$0.id==role}?.displayName ?? L("未分配")
@@ -231,8 +230,7 @@ struct GroupList:View {
   var label="",hint=""
   var color=Color.secondary
   if let b=b{
-   if b.owner=="web"{label="Web"}
-   else if !m.enabled || !b.enabled{label=L("已停用")}
+   if !m.enabled || !b.enabled{label=L("已停用")}
    else if let receipt=b.receipt{
     let fresh=receipt.revision==m.data?.revision
     label=fresh ? L("已注入"):L("规则待更新")

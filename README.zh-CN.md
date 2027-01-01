@@ -21,7 +21,7 @@ zsh start.command
 
 点击悬浮面板的齿轮，或右键点击 macOS 菜单栏的 **Sidecar**，打开 **语言 / Language**，选择 **跟随系统**、**简体中文** 或 **English**。切换后立即生效，重启后保留。跟随系统时，中文系统使用简体中文，其他语言使用英文。
 
-兼容 Web 页面有独立的语言选项，选择保存在浏览器中。切换界面语言不会改写项目名、会话标题、自定义角色、提示词、历史消息或模型输出。内置角色提示词为中文。
+切换界面语言不会改写项目名、会话标题、自定义角色、提示词、历史消息或模型输出。内置角色提示词为中文。
 
 ## 查找与管理会话
 
@@ -68,7 +68,7 @@ python3 mac/check-hook.py
 
 ## 本地数据和开发
 
-服务监听 `127.0.0.1:4328`。请勿公开 `projects.json`、`actions.json` 和 `.teamdesk-*`。迁移旧版数据前先停止所有写入并备份，运行 `node migrate.mjs .` 检查报告，再运行 `node migrate.mjs . --apply`。
+本地服务监听 `127.0.0.1:4328`，只接受原生面板请求和健康检查。请勿公开 `projects.json`、`actions.json` 和 `.teamdesk-*`。迁移旧版数据前先停止所有写入并备份，运行 `node migrate.mjs .` 检查报告，再运行 `node migrate.mjs . --apply`。
 
 ```sh
 npm test
@@ -77,4 +77,4 @@ zsh mac/build.sh
 zsh mac/tests/header.sh
 ```
 
-[技术文档](docs/README.md) · [兼容 Web 工作台](docs/web-legacy.zh-CN.md)
+[技术文档](docs/README.md)

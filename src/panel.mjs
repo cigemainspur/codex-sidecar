@@ -8,7 +8,7 @@ export function summary(db,snapshot,readOnly){
  dirs:[p.rootRealpath||p.dir,...p.approvedWorktrees],
  taskType:p.taskType||{id:'builtin',version:1},
  roles:nativeRoles(db,p).map(r=>({id:r.roleId,color:r.color,icon:r.icon,desc:r.desc,name:r.name,prompt:r.prompt||'',reason:nativePolicy(db,p,r.roleId).reason})),
- bindings:p.bindings.filter(b=>!b.endAt).map(b=>{
+ bindings:p.bindings.filter(b=>!b.endAt&&b.owner==='native').map(b=>{
  const id=b.sessionKey.slice(6)
  return {id,role:b.roleId,cwd:b.cwd,owner:b.owner,enabled:b.enabled,receipt:(x=>x&&x.time>=b.effectiveAt?x:null)(snapshot.last(id))}
  })}))}

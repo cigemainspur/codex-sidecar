@@ -1,6 +1,6 @@
 # Codex Sidecar · 技术实现方案与验证记录
 
-> 当前优先级见 [原生首版验收要求](05-native-first.md)。原 M0–M2 合并为 N1，网页仅兼容。下文旧排期与交接指令作为历史记录。
+> 当前优先级见 [原生首版验收要求](05-native-first.md)。原 M0–M2 合并为 N1，仅提供原生面板。下文旧排期与交接指令作为历史记录。
 
 配套 [PRD](01-PRD.md) · 除“现有实现”和“验证记录”外，以下均为拟建方案。
 
@@ -8,14 +8,14 @@
 
 | 文件 | 当前机制 | 改造注意点 |
 |---|---|---|
-| [server.mjs](../server.mjs) | Node HTTP，默认 127.0.0.1:4328，POST /api，GET /events。按请求启动 codex app-server，通过 stdio 发送 JSON-RPC | 角色直接存 id、busy、log、events，业务和进程生命周期耦合。列表只取当前 cwd 前 100 条；绑定变化会清空该角色页面记录 |
+| [server.mjs](../server.mjs) | 本机服务只提供 POST /panel 和 GET /health | 管理操作使用白名单 |
 | [policy.mjs](../policy.mjs) | setup 初始化项目；compose 组装四层；feedback、learn、collect 处理经验与缺陷；inspect、gate 检查 Git 与证据 | 团队角色和经验靠数组下标 j 对齐。compose 还混合了执行权限和文案 |
 | [templates.json](../templates.json) | 通用规则和角色模板 | 初始化种子与用户运行时配置分离。不可用模板覆盖用户修改 |
-| [client.js](../client.js)、[index.html](../index.html) | 原生 JS、DOM、弹窗、角色卡、任务日志、SSE 通知后重取状态，另有定时刷新 | 当前按项目与角色索引选择，改成稳定 ID；不能将客户端选择的角色当作身份认证 |
+| [mac/CodexSidecar.swift](../mac/CodexSidecar.swift) | SwiftUI 与 AppKit 悬浮面板 | 使用原生深链 |
 | projects.json | 本机私有数据，整份写入 .tmp 再 rename，权限 0600 | 原子替换不等于多进程互斥。不可提交、传给网页扩展或作为测试夹具 |
 | [test.mjs](../test.mjs) | node:test，现有 4 项，编写时 npm test 全通过 | 已覆盖路径隔离、四层/写入、经验/缺陷、版本拦截；没有桌面插件端到端测试 |
 
-Web 派发实际调用 thread/start 或 thread/resume，以 developerInstructions 传前三层，turn/start 传第四层，监听事件并用 turn/interrupt 停止。结束尝试 thread/unsubscribe 并关闭进程。desktop 布尔值仅表示本地人为交接。日志只覆盖本服务发起的任务。真实桌面端未承诺同步状态。
+用户在 Codex 中发送消息，Sidecar 不持有会话执行权。
 
 ## 2. 历史验证记录
 
@@ -25,7 +25,7 @@ Web 派发实际调用 thread/start 或 thread/resume，以 developerInstruction
 |---|---|---|
 | App Server 独立列举和读取 | 当时 16 个 示例项目 常规会话按 ID 对齐，含 worktree；严格按主目录查到 11 个 | 可做只读目录。后续复盘加归档和引用得到 25 个，统计口径不同。不能保证列表包含所有历史会话 |
 | 独立恢复及回显 | 空闲原会话收到标记，桌面端能读到相同 turn ID 和回复 | 能续聊，不证明两端可同时驱动。独立端显示 notLoaded 时桌面端可显示 idle；proxy 连接未成功 |
-| Web 工作台 | 真实测试会话验证命令事件、输出、中断、重连、刷新；五角色迁移、同名项目隔离及单次经验测试通过 | 仅证明 Web 执行路径。曾实际遇到桌面“已在另一个应用中打开” |
+
 | 官方本地插件 | 隔离 CODEX_HOME 的本地市场安装 role@teamdesk-local。hooks/list 识别来源 plugin，事件 userPromptSubmit，初始 untrusted | 正式安装需审查与信任。隔离试验使用一次性测试信任豁免，未修改正式客户端，不得将该参数写入正式安装或启动流程 |
 | 动态注入 | 真实 CLI、只读测试目录、本机模拟模型端点，见下表 | 验证了输入请求内的 developer 上下文，不证明真实模型遵循，也不证明桌面加载插件 |
 | 面板与导航 | 宿主注册 codex URI；官方 Thread Entrypoint 为内容标签页，入口参数为空对象；电脑操作工具禁止操控该客户端自身窗口 | 注册协议不证明任意会话链接可用。未验证自由拖动、获取前台焦点 ID、指定会话跳转。宿主内置工具不等于第三方插件 API |
@@ -49,20 +49,20 @@ Web 派发实际调用 thread/start 或 thread/resume，以 developerInstruction
 
 ## 3. 架构决策
 
-沿用 Node、静态 Web 与本地存储，先实现最小可用链路。角色管理、会话发现、任务执行、宿主 UI 四者独立。原生模式与 Web 主动执行互斥。面板路线可独立替换。
+原生面板、本地服务和插件共享角色配置。Codex 负责任务执行。
 
 ~~~mermaid
 flowchart LR
-  UI[Web / 可选宿主面板] --> API[本地管理 API]
+  UI[macOS 原生面板] --> API[本地管理 API]
   API --> B[绑定与规则库]
   API --> D[只读会话目录]
   B --> S[最小规则快照]
   Native[原生 Codex 提交] --> H[UserPromptSubmit 插件]
   H --> S
   H -->|additionalContext| Native
-  API -->|仅工作台执行模式| W[Web 执行适配器]
-  W --> AS[Codex App Server]
-  D -->|只列举和读取| AS
+
+
+  D -->|查询会话| AS[Codex App Server]
 ~~~
 
 ### 3.1 组件划分
@@ -72,10 +72,10 @@ flowchart LR
 | src/store.mjs、src/migrate.mjs | 校验 schema、稳定 ID、备份、幂等迁移、单写者、乐观锁 |
 | src/catalog.mjs | 只允许初始化、thread/list 和必要的 thread/read；遍历游标、归档和确认过的关联目录 |
 | src/bindings.mjs | 分配、改派、解绑、撤销、执行端切换，保留历史 |
-| src/compose.mjs | 输入规范化配置与角色，纯函数生成文本、来源、版本、权限说明；Web 与插件共用 |
+| src/compose.mjs | 输入规范化配置与角色，纯函数生成文本、来源、版本、权限说明；原生面板与插件共用 |
 | src/snapshot.mjs | 生成最小快照、撤销、过期、回执与短期租约。不得持有执行能力 |
 | plugins/teamdesk-role/ | 官方插件清单、hooks/hooks.json、最小本地处理器、安装与停用指南 |
-| src/web-runner.mjs | 将现有 codex() 和子进程生命周期移入，仅 Web 主动模式可调用 |
+
 | src/issues.mjs、src/releases.mjs | 缺陷、交接、证据及审批状态机。Hook 不可触达部署入口 |
 | tests/fixtures、tests/integration | 脱敏协议样本、模拟端点、断言、故障与迁移回归 |
 
@@ -103,7 +103,7 @@ flowchart LR
 3. 首版仅带已批准的前三层及适用的任务约束。用户原文由宿主保留，绝不把用户原文、缺陷正文、工具结果或历史对话提权为 developer 指令。原生模式不复用 Web 的 writing 文案，不宣称强制沙箱。摘要只来自审批过的规则。控制字数并按来源裁剪；必要约束装不下时跳过并记录原因。
 4. 标准输出只写协议 JSON，不输出调试文字。每次提交重新读版本，无需后台接管线程。仅记脱敏回执，明确区分“规则已发布、Hook 已返回、模型请求已观测、行为经人工验证”。不能由第一项推断后三项。
 5. 处理器不调用 App Server，不发送新消息，不读凭据，不执行项目命令。异常默认允许原生消息继续并标记规则未验证。权限控制另由客户端、沙箱和发布服务执行。高风险动作缺证据时拒绝。
-6. Web 执行会话不发布原生注入快照，防止相同规则注入两次。原生 → Web 时先撤快照、等待操作者确认桌面已释放，遇忙或锁冲突立即退出，不派生新分支。Web → 原生须等待本服务进程退出。只对本服务持有的 turn 提供停止。
+6. 早期执行端的绑定不发布快照。用户明确重新分配后才启用原生绑定并保留历史记录。
 
 最小输出示例：
 
@@ -111,11 +111,11 @@ flowchart LR
 {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Codex Sidecar · QA · 规则 v7 · 本轮有效。分别列出模拟与真机结果。"}}
 ~~~
 
-**单次规则**：Web 维持 turn/start 成功后消费。原生 Hook 发生在提交前，不能把返回当作派发成功。第一版先禁用原生单次经验。待验证可靠的 turn 标识与回执后，通过单写者申请短租约，同一逻辑提交返回同一快照，成功确认后消费，超时未知进入待核对，不自动重复投放。服务离线跳过单次规则。若宿主不提供可靠关联，保持手工附加。
+原生 Hook 在提交前运行，不能由处理器回执推断任务执行成功。
 
 ### 3.4 管理接口建议
 
-维持现有 POST /api 的 op 兼容。以下为拟新增操作，客户端不得假定已实现。写入带 expectedRevision，冲突返回 409 并提示刷新；敏感操作带 requestId 去重。
+面板通过 POST /panel 请求管理操作。下方为早期协议草案，实际支持的操作见 server.mjs 中的 panelOps。
 
 | op | 输入 | 结果 |
 |---|---|---|
@@ -127,11 +127,11 @@ flowchart LR
 | newHandoff | source、target、issueId、evidenceRefs | 草稿 ID，不直接发送 |
 | capabilityStatus | projectId | 插件发现、信任、最后回执、可用 UI 和降级原因 |
 
-原有 /events 只推变更通知；后续按项目和 revision 增量拉取。远端 MCP 或插件 iframe 不可直接获得全量 /api 状态。保留 Host、Origin 检查，不为面板关闭校验或开启通配 CORS。需要跨宿主桥接时使用独立窄接口、短期授权及项目范围校验。
+服务校验 Host、Origin、Content-Type 和请求方法。健康检查 GET /health 返回 204。
 
 ### 3.5 面板、导航与降级
 
-先用现有网页实现角色树和拖放。MCP 实验使用官方 thread 入口与最小工具，对照两个原生窗口，看能否得到可稳定关联的标识。不根据空参数、窗口标题、最近更新时间或当前登录账号推断前台会话。仅当获得公开且实测的导航入口，才启用点击跳转。插件深链只打开插件页面时不算通过。若宿主不支持，保留 Web 页面，按用户反馈再考虑 SwiftUI NSPanel。悬浮窗仅为窗口容器，不能自动获得宿主权限。
+角色树和拖放由 macOS 面板实现。打开会话使用会话 ID。
 
 ## 4. 风险与故障处理
 

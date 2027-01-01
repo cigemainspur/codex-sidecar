@@ -21,7 +21,7 @@ The first launch builds `Codex Sidecar.app`. Keep the app in the repository alon
 
 Open the gear menu in the panel or right-click **Sidecar** in the macOS menu bar. Under **Language** (语言), choose **System default**, **简体中文** or **English**. Sidecar remembers the choice and updates the interface immediately. System default uses Chinese for Chinese system languages and English otherwise.
 
-The compatibility web page has its own selector and remembers the choice in the browser. Changing the interface language leaves project and session names, custom roles, prompts, history and model output untouched. The bundled role instructions are in Chinese.
+Changing the interface language leaves project and session names, custom roles, prompts, history and model output untouched. The bundled role instructions are in Chinese.
 
 ## Navigate sessions
 
@@ -68,7 +68,7 @@ If the status does not change, check the service, session folder, binding and ho
 
 ## Local data and development
 
-The service listens on `127.0.0.1:4328`. Keep `projects.json`, `actions.json` and `.teamdesk-*` private. Before migrating a legacy store, stop all writers and back up the data. Review `node migrate.mjs .` before running `node migrate.mjs . --apply`.
+The local service on `127.0.0.1:4328` accepts only native panel requests and health checks. Keep `projects.json`, `actions.json` and `.teamdesk-*` private. Before migrating a legacy store, stop all writers and back up the data. Review `node migrate.mjs .` before running `node migrate.mjs . --apply`.
 
 ```sh
 npm test
@@ -77,4 +77,4 @@ zsh mac/build.sh
 zsh mac/tests/header.sh
 ```
 
-[Technical notes (Chinese)](docs/README.md) · [Compatibility web workspace (Chinese)](docs/web-legacy.zh-CN.md)
+[Technical notes (Chinese)](docs/README.md)
