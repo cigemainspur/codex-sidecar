@@ -367,12 +367,32 @@ final class Header:NSView {
  @objc func dismissPanel(){window?.orderOut(nil)}
 }
 final class PanelContent:NSVisualEffectView {
+ private static let radius:CGFloat=16
+ // The window server draws the behind-window blur separately from the content layer.
+ // Mask both surfaces, stretching only the center pixel of the effect mask.
+ private static let roundedMask:NSImage={
+  let r=radius,side=2*r+1
+  let image=NSImage(size:NSSize(width:side,height:side),flipped:false){rect in
+   NSColor.black.setFill()
+   NSBezierPath(roundedRect:rect,xRadius:r,yRadius:r).fill()
+   return true
+  }
+  image.capInsets=NSEdgeInsets(top:r,left:r,bottom:r,right:r)
+  image.resizingMode = .stretch
+  return image
+ }()
+ private var shadowSize=NSSize.zero
  let header:Header
  let board:NSHostingView<Board>
  init(_ desk:Desk,frame:NSRect){
   header=Header(desk);board=NSHostingView(rootView:Board(m:desk))
   super.init(frame:frame)
   material = .popover;state = .active
+  blendingMode = .behindWindow
+  wantsLayer=true
+  layer?.cornerRadius=Self.radius
+  layer?.masksToBounds=true
+  maskImage=Self.roundedMask
   board.sizingOptions=[]
   addSubview(board);addSubview(header)
   layoutSubtreeIfNeeded()
@@ -380,6 +400,10 @@ final class PanelContent:NSVisualEffectView {
  required init?(coder:NSCoder){fatalError()}
  override func layout(){
   super.layout()
+  if shadowSize != bounds.size{
+   shadowSize=bounds.size
+   window?.invalidateShadow()
+  }
   header.frame=NSRect(x:0,y:bounds.height-50,width:bounds.width,height:50)
   board.isHidden=bounds.height<=50
   if !board.isHidden{board.frame=NSRect(x:0,y:0,width:bounds.width,height:bounds.height-50)}
@@ -514,7 +538,6 @@ final class Floating:NSPanel{override var canBecomeKey:Bool{true}}
   p.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary];p.minSize=NSSize(width:530,height:450)
   p.isOpaque=false;p.backgroundColor = .clear;p.hasShadow=true
   m.panel=p;p.isMovable=true;p.contentView=PanelContent(m,frame:NSRect(origin:.zero,size:p.frame.size))
-  p.contentView?.wantsLayer=true;p.contentView?.layer?.cornerRadius=16;p.contentView?.layer?.masksToBounds=true
   if let f=NSScreen.main?.visibleFrame{p.setFrame(NSRect(x:f.maxX-600,y:f.maxY-min(f.height-12,692),width:592,height:min(680,f.height-24)),display:true)}
   p.delegate=self;p.orderFrontRegardless()
   installStatusItem()

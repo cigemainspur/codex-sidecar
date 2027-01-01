@@ -15,6 +15,23 @@
   let root=PanelContent(m,frame:NSRect(origin:.zero,size:p.frame.size))
   p.contentView=root
   root.layoutSubtreeIfNeeded()
+  func checkCorners(){
+   guard let mask=root.maskImage,let layer=root.layer else{fatalError("Missing corner mask")}
+   precondition(layer.masksToBounds && layer.cornerRadius==16)
+   let w=Int(root.bounds.width),h=Int(root.bounds.height)
+   let bitmap=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:w,pixelsHigh:h,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0)!
+   NSGraphicsContext.saveGraphicsState()
+   NSGraphicsContext.current=NSGraphicsContext(bitmapImageRep:bitmap)
+   mask.draw(in:root.bounds,from:.zero,operation:.copy,fraction:1)
+   NSGraphicsContext.restoreGraphicsState()
+   for x in [1,w-2]{
+    for y in [1,h-2]{precondition(bitmap.colorAt(x:x,y:y)!.alphaComponent<0.01)}
+    precondition(bitmap.colorAt(x:x,y:h/2)!.alphaComponent>0.99)
+   }
+   for y in [1,h-2]{precondition(bitmap.colorAt(x:w/2,y:y)!.alphaComponent>0.99)}
+   precondition(bitmap.colorAt(x:9,y:9)!.alphaComponent>0.99)
+  }
+  checkCorners()
   let h=root.header
   precondition(h.title.stringValue.contains("Codex Sidecar") && h.title.intrinsicContentSize.width <= h.title.frame.width)
   for x in [25,160,230]{
@@ -27,11 +44,14 @@
   let top=p.frame.maxY
   h.fold.performClick(nil)
   root.layoutSubtreeIfNeeded()
+  checkCorners()
   precondition(p.frame.height==50 && p.frame.maxY==top && root.board.isHidden)
   precondition(root.hitTest(NSPoint(x:319,y:25))===h.fold)
   h.fold.performClick(nil)
   root.layoutSubtreeIfNeeded()
   precondition(p.frame.height==680 && p.frame.maxY==top && !root.board.isHidden)
+  checkCorners()
+  print("PASS transparent corners and solid edges in expanded, collapsed and restored masks")
   h.refresh.performClick(nil)
   precondition(m.busy && !h.refresh.isEnabled)
   let limit=Date().addingTimeInterval(30)
